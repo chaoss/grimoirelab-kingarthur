@@ -1,0 +1,7 @@
+title: Retry failed jobs without a fetch summary
+category: fixed
+issue: 130
+notes: >
+    Jobs that fail before reporting fetch progress can be retried without
+    crashing the scheduler or losing their saved restart position. Completing
+    a job without a fetch summary no longer fails while logging its result.

@@ -27,6 +27,7 @@ import pickle
 import shutil
 import tempfile
 import unittest
+import unittest.mock
 
 import httpretty
 import requests
@@ -480,6 +481,19 @@ class TestExecuteJob(TestBaseRQ):
     def tearDown(self):
         shutil.rmtree(self.tmp_path)
         super().tearDown()
+
+    def test_job_without_summary(self):
+        """A backend without a summary still returns its job result."""
+        result = JobResult('job', 1, 'mytask', 'git', 'commit')
+        with unittest.mock.patch('arthur.jobs.rq.get_current_job') as current_job, \
+                unittest.mock.patch('arthur.jobs.PercevalJob') as job_class:
+            current_job.return_value.id = 'job'
+            job_class.return_value.result = result
+
+            actual = execute_perceval_job('git', {}, 'items', 'mytask', 1, 'commit')
+
+        self.assertIs(actual, result)
+        self.assertIsNone(actual.summary)
 
     def test_job(self):
         """Execute Git backend job"""

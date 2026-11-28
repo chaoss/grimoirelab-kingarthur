@@ -269,9 +269,13 @@ def execute_perceval_job(backend, backend_args, qitems, task_id, job_number,
 
     result = job.result
 
-    logger.debug("Job #%s (task: %s) completed (%s) - %s/%s items (%s) fetched",
-                 result.job_id, task_id, result.backend,
-                 str(result.summary.fetched), str(result.summary.skipped),
-                 result.category)
+    if result.summary is not None:
+        logger.debug("Job #%s (task: %s) completed (%s) - %s/%s items (%s) fetched",
+                     result.job_id, task_id, result.backend,
+                     str(result.summary.fetched), str(result.summary.skipped),
+                     result.category)
+    else:
+        logger.debug("Job #%s (task: %s) completed (%s) without a fetch summary",
+                     result.job_id, task_id, result.backend)
 
     return result

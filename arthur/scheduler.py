@@ -377,7 +377,7 @@ class CompletedJobHandler:
                             job_id, task_id)
                 return True
 
-        if result.summary.fetched > 0:
+        if result is not None and result.summary is not None and result.summary.fetched > 0:
             task.backend_args['next_from_date'] = result.summary.max_updated_on
 
             if result.summary.max_offset:
@@ -455,7 +455,7 @@ class FailedJobHandler:
             logger.error("Job #%s (task: %s) failed but will be resumed",
                          job_id, task_id)
 
-            if result.summary.fetched > 0:
+            if result is not None and result.summary is not None and result.summary.fetched > 0:
                 task.backend_args['next_from_date'] = result.summary.max_updated_on
 
                 if result.summary.max_offset:

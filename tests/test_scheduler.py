@@ -625,6 +625,20 @@ class TestCompletedJobHandler(TestBaseRQ):
         self.assertEqual(task.status, TaskStatus.SCHEDULED)
         self.assertEqual(task.num_failures, 0)
 
+    def test_completed_task_rescheduled_without_summary(self):
+        """A completed job without progress keeps the saved restart position."""
+        handler = CompletedJobHandler(self.task_scheduler)
+        args = {'next_from_date': '2014-02-12', 'next_offset': 'saved'}
+        self.registry.add('mytask', 'git', 'commit', args)
+        result = JobResult(0, 1, 'mytask', 'git', 'commit')
+        event = JobEvent(JobEventType.COMPLETED, 0, 'mytask', result)
+
+        self.assertTrue(handler(event))
+
+        task = self.registry.get('mytask')
+        self.assertEqual(task.status, TaskStatus.SCHEDULED)
+        self.assertEqual(task.backend_args, args)
+
     def test_ignore_orphan_event(self):
         """Check if an orphan event is ignored"""
 
@@ -859,6 +873,26 @@ class TestFailedJobHandler(TestBaseRQ):
         # Both fields are not updated
         self.assertNotIn('next_from_date', task.backend_args)
         self.assertNotIn('next_offset', task.backend_args)
+
+    def test_failed_task_rescheduled_without_progress(self):
+        """An early failure must retry without changing saved progress."""
+        for result in (None, JobResult(0, 1, 'mytask', 'git', 'commit')):
+            with self.subTest(result=result):
+                self.conn.flushdb()
+                handler = FailedJobHandler(self.task_scheduler)
+                scheduler_opts = SchedulingTaskConfig(delay=0, max_retries=3)
+                args = {'next_from_date': '2014-02-12', 'next_offset': 'saved'}
+                self.registry.add('mytask', 'git', 'commit', args,
+                                  scheduling_cfg=scheduler_opts)
+                payload = {'error': 'Failed before fetching', 'result': result}
+                event = JobEvent(JobEventType.FAILURE, 0, 'mytask', payload)
+
+                self.assertTrue(handler(event))
+
+                task = self.registry.get('mytask')
+                self.assertEqual(task.status, TaskStatus.SCHEDULED)
+                self.assertEqual(task.num_failures, 1)
+                self.assertEqual(task.backend_args, args)
 
     def test_ignore_orphan_event(self):
         """Check if an orphan event is ignored"""
